@@ -27,6 +27,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       autoLoadEntities: true,
       synchronize: true,
       logging: true,
+      ssl:
+        process.env.DATABASE_HOST && process.env.DATABASE_HOST !== 'localhost'
+          ? { rejectUnauthorized: false }
+          : false,
     }),
 
     AuthModule,
