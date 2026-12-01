@@ -24,7 +24,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       username: process.env.DATABASE_USER || 'postgres',
       password: process.env.DATABASE_PASSWORD || 'Kevin12345',
       database: process.env.DATABASE_NAME || 'login_clase',
-      ssl: { rejectUnauthorized: false },
       autoLoadEntities: true,
       synchronize: true,
       logging: true,
