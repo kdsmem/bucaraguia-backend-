@@ -30,6 +30,15 @@ export class Lugar {
   @typeorm.Column({ nullable: true })
   schedule: string;
 
+  @typeorm.Column({ nullable: true })
+  telefono: string;
+
+  @typeorm.Column({ nullable: true })
+  sitio_web: string;
+
+  @typeorm.Column({ nullable: true })
+  precio: string;
+
   @typeorm.Column({ nullable: true, type: 'double precision' })
   latitude: number;
 

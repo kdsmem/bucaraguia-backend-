@@ -3,6 +3,7 @@ import { Usuario } from './usuario.entity.js';
 import { Lugar } from './lugar.entity.js';
 
 @typeorm.Entity('favoritos')
+@typeorm.Unique(['usuario', 'lugar'])
 export class Favorito {
   @typeorm.PrimaryGeneratedColumn()
   id: number;

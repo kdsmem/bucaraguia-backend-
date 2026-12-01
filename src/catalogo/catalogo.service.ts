@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Like, Repository } from 'typeorm';
 import { Lugar } from '../entities/lugar.entity.js';
@@ -65,6 +65,85 @@ export class CatalogoService {
   async findItinerarios(usuarioId: number) {
     return this.itinerarioRepository.find({
       where: { usuario: { id: usuarioId }, activo: true },
+      relations: { lugares: true },
+      order: { created_at: 'DESC' },
+    });
+  }
+
+  async addFavorito(usuarioId: number, lugarId: number) {
+    if (!usuarioId || !lugarId) {
+      throw new BadRequestException('usuarioId y lugarId son requeridos');
+    }
+    const lugar = await this.lugarRepository.findOne({ where: { id: lugarId } });
+    if (!lugar) {
+      throw new NotFoundException(`No se encontro el lugar con id ${lugarId}`);
+    }
+    const existing = await this.favoritoRepository.findOne({
+      where: { usuario: { id: usuarioId }, lugar: { id: lugarId } },
+      relations: { lugar: true },
+    });
+    if (existing) {
+      return existing;
+    }
+    const favorito = this.favoritoRepository.create({
+      usuario: { id: usuarioId } as any,
+      lugar: { id: lugarId } as any,
+    });
+    const saved = await this.favoritoRepository.save(favorito);
+    return this.favoritoRepository.findOne({
+      where: { id: saved.id },
+      relations: { lugar: true },
+    });
+  }
+
+  async removeFavorito(usuarioId: number, lugarId: number) {
+    const favorito = await this.favoritoRepository.findOne({
+      where: { usuario: { id: usuarioId }, lugar: { id: lugarId } },
+    });
+    if (!favorito) {
+      return { removed: false };
+    }
+    await this.favoritoRepository.remove(favorito);
+    return { removed: true };
+  }
+
+  async createItinerario(usuarioId: number, nombre: string, descripcion?: string, fecha?: string) {
+    if (!usuarioId || !nombre?.trim()) {
+      throw new BadRequestException('usuarioId y nombre son requeridos');
+    }
+    const itinerario = this.itinerarioRepository.create({
+      nombre: nombre.trim(),
+      descripcion: descripcion?.trim() || undefined,
+      fecha: fecha ? new Date(fecha) : undefined,
+      usuario: { id: usuarioId } as any,
+      lugares: [],
+    });
+    const saved = await this.itinerarioRepository.save(itinerario);
+    return this.itinerarioRepository.findOne({
+      where: { id: saved.id },
+      relations: { lugares: true },
+    });
+  }
+
+  async addLugarToItinerario(itinerarioId: number, lugarId: number, usuarioId: number) {
+    const itinerario = await this.itinerarioRepository.findOne({
+      where: { id: itinerarioId, usuario: { id: usuarioId }, activo: true },
+      relations: { lugares: true },
+    });
+    if (!itinerario) {
+      throw new NotFoundException(`No se encontro el itinerario con id ${itinerarioId}`);
+    }
+    const lugar = await this.lugarRepository.findOne({ where: { id: lugarId } });
+    if (!lugar) {
+      throw new NotFoundException(`No se encontro el lugar con id ${lugarId}`);
+    }
+    const yaExiste = itinerario.lugares?.some((l) => l.id === lugarId);
+    if (!yaExiste) {
+      itinerario.lugares = [...(itinerario.lugares || []), lugar];
+      await this.itinerarioRepository.save(itinerario);
+    }
+    return this.itinerarioRepository.findOne({
+      where: { id: itinerarioId },
       relations: { lugares: true },
     });
   }
